@@ -1,0 +1,39 @@
+# Cinematic 3D explainer, made entirely with Higgsfield: keyframes (GPT Image 2.6), clips (Seedance 2.0 Mini),
+# ElevenLabs narration (voice "Grady") and ElevenLabs music. Clips were slowed to fit each line and labelled with ffmpeg
+# (run examples/assets/hf/engine/prep.sh first). Render: python -m ytvideo examples/engine-hf.yaml
+title: "How a Car Engine Works in 60 Seconds"
+description: |
+  Suck, squeeze, bang, blow: the four strokes inside every petrol engine, in one minute.
+output: output/engine-hf.mp4
+resolution: landscape
+fps: 30
+
+voice: {engine: none}
+
+music:
+  file: assets/hf/engine/music.mp3
+  volume: 0.16
+  duck: true
+
+subtitles:
+  burn: false
+
+thumbnail: false
+
+scenes:
+  - {type: video, video: assets/hf/engine/clip0.mp4, audio: assets/hf/engine/vo0f.wav, fade: false,
+     narration: "Every time you press the gas, thousands of tiny explosions go off under your hood."}
+  - {type: video, video: assets/hf/engine/clip1.mp4, audio: assets/hf/engine/vo1f.wav, fade: false,
+     narration: "Inside, pistons slide up and down in metal cylinders, and each one repeats the same four strokes."}
+  - {type: video, video: assets/hf/engine/clip2.mp4, audio: assets/hf/engine/vo2f.wav, fade: false,
+     narration: "One: intake. The piston drops, the valve opens, and air and fuel rush in."}
+  - {type: video, video: assets/hf/engine/clip3.mp4, audio: assets/hf/engine/vo3f.wav, fade: false,
+     narration: "Two: compression. The valves seal, and the piston squeezes the mixture tight."}
+  - {type: video, video: assets/hf/engine/clip4.mp4, audio: assets/hf/engine/vo4f.wav, fade: false,
+     narration: "Three: power. The spark plug fires, and the blast slams the piston down."}
+  - {type: video, video: assets/hf/engine/clip5.mp4, audio: assets/hf/engine/vo5f.wav, fade: false,
+     narration: "Four: exhaust. The piston rises and pushes the burnt gas out."}
+  - {type: video, video: assets/hf/engine/clip6.mp4, audio: assets/hf/engine/vo6f.wav, fade: false,
+     narration: "The crankshaft turns all that up-and-down pounding into spin, and the spin turns your wheels."}
+  - {type: video, video: assets/hf/engine/clip7.mp4, audio: assets/hf/engine/vo7f.wav,
+     narration: "Suck, squeeze, bang, blow. Thousands of times a minute."}

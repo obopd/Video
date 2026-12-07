@@ -1,0 +1,43 @@
+# Example: a short cold open built from Higgsfield assets (2 stills, 1 AI clip, music) + our narrator.
+# Render: python -m ytvideo examples/mars-hf.yaml
+title: "The $125 Million Unit Mistake (Higgsfield example)"
+output: output/mars-hf.mp4
+resolution: landscape
+fps: 30
+
+voice:
+  engine: auto
+  name: en-US-AndrewMultilingualNeural
+  rate: "+8%"
+
+music:
+  file: assets/hf/music.mp3
+  volume: 0.22
+  duck: true
+
+subtitles:
+  burn: false
+
+thumbnail: false
+
+scenes:
+  - type: image
+    image: assets/hf/mars1.png
+    motion: none   # the AI clip starts on this exact frame, so the cut is seamless
+    fade: false
+    narration: >
+      In 1999, NASA lost a hundred-and-twenty-five-million-dollar spacecraft at Mars.
+
+  - type: video
+    video: assets/hf/mars-clip.mp4
+    fade: false
+    narration: >
+      One team sent its thruster data in pounds of force. The other team's software assumed newtons.
+
+  - type: image
+    image: assets/hf/mars2.png
+    motion: zoom
+    duration: 6
+    fade: false
+    narration: >
+      Same numbers. Different units. Different meaning.

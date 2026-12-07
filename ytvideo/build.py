@@ -174,6 +174,9 @@ class Builder:
         out = self.work / f"scene{sc.index:03}"
         if kind == "animated":
             return  # rendered by Remotion in render_animations()
+        if kind == "video":  # a ready-made clip (e.g. AI-generated): used as is, its own audio dropped
+            sc.animation = self.path(s["video"])
+            return
         if kind == "title":
             imgs = [slides.render_title(size, theme, s.get("title", ""), s.get("subtitle"))]
         elif kind == "quote":
@@ -197,7 +200,7 @@ class Builder:
             imgs = [slides.render_text(size, theme, s.get("text", ""), s.get("heading"))]
         else:
             raise ValueError(f"scene {sc.index + 1}: unknown type {kind!r} "
-                             "(use title, text, bullets, image, quote or animated)")
+                             "(use title, text, bullets, image, quote, video or animated)")
         p = Path(f"{out}.png")
         imgs[0].save(p)
         sc.frames.append((p, sc.seconds))
@@ -278,6 +281,8 @@ class Builder:
         if sc.animation:
             vin = ["-i", str(sc.animation)]
             vf = f"fps={self.fps},scale={w}:{h},"
+            if kind == "video":  # hold the last frame if the clip is shorter than the narration
+                vf += "tpad=stop_mode=clone:stop=-1,"
         elif len(sc.frames) == 1 and motion in ("zoom", "zoom-out", "pan"):
             # Ken Burns: upscale first so zoompan moves smoothly instead of in 1px steps
             rate = 0.08 / frames_n
@@ -314,7 +319,7 @@ class Builder:
             af = f"atrim=0:{d:.3f}"
 
         graph = f"[0:v]{vf}[v];[1:a]{af}[a]"
-        if sc.animation:
+        if kind == "animated":
             # mix in the scene's own sound effects (rendered by Remotion) under the voice
             graph = (f"[0:v]{vf}[v];[1:a]{af}[vo];[0:a]aresample=48000,aformat=channel_layouts=stereo,"
                      f"volume={float(self.cfg.get('sfx_volume', 1.0))},apad,atrim=0:{d:.3f}[fx];"

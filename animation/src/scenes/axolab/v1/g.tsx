@@ -1,6 +1,6 @@
 // Video 1 (revised), part G: Scene 2 continued: multiply = add, the log blocks, logs in the world, the slide rule.
 import React from 'react';
-import {random, useCurrentFrame} from 'remotion';
+import {Img, OffthreadVideo, Sequence, random, staticFile, useCurrentFrame} from 'remotion';
 import type {SceneProps} from '../../../lib/types';
 import {AxoLive as AxoSide, AxoFrontLive} from '../../../lib/axolive';
 import {Frame, SfxList, useCue} from '../kit';
@@ -268,6 +268,12 @@ const DbMeter: React.FC<{x: number; y: number; db: number; marks: number}> = ({x
   );
 };
 
+/** Style lab: an AI-painted backdrop behind the scene, drifting slower than the foreground (parallax). */
+const Plate: React.FC<{src: string; o: number; f: number; dy?: number; shake?: number}> = ({src, o, f, dy = 0, shake = 0}) => (
+  <Img src={staticFile(src)} style={{position: 'absolute', left: -40, top: -24 + dy, width: 2000, height: 1131, opacity: o,
+    transform: `translateX(${-f * 0.12 + shake}px)`}} />
+);
+
 export const V1LogWorld: React.FC<SceneProps> = (props) => {
   const f = useCurrentFrame();
   const cue = useCue(props);
@@ -278,17 +284,31 @@ export const V1LogWorld: React.FC<SceneProps> = (props) => {
   const wob = Math.sin(f * 1.3) * amp * 0.6;
   const db = beat < 3 ? 30 : 30 + 80 * tio(f, concert + 4, apart + 30);
   const marks = beat < 3 ? 0 : Math.floor((db - 30) / 10 + 0.001);
+  const mx = props.plates ? 1400 : 1500, by = props.plates ? 80 : 0, ty = props.plates ? -40 : 0;   // keep clear of the backdrop's truss and speakers
   return (
     <Frame
       html={
         <>
+          {props.plates && (
+            <>
+              {props.layer === 'fg'
+                ? <Sequence from={quake - 4} durationInFrames={sound - quake + 8} layout="none">
+                    <div style={{position: 'absolute', inset: 0, opacity: 1 - fin(f, sound - 4, 8)}}>
+                      <OffthreadVideo src={staticFile('lab/city-restyled.mp4')} muted style={{width: 1920, height: 1080}} />
+                    </div>
+                  </Sequence>
+                : <Plate src="lab/city.png" f={f} dy={-48} shake={beat === 1 ? wob * 0.35 : 0} o={fin(f, quake - 4, 10) * (1 - fin(f, sound - 4, 8))} />}
+              <Plate src="lab/library.png" f={f - sound} dy={30} o={fin(f, sound - 4, 10) * (1 - fin(f, concert - 4, 8))} />
+              <Plate src="lab/concert.png" f={f - concert} dy={0} o={fin(f, concert - 4, 10)} />
+            </>
+          )}
           <SfxList items={[[quake, 'crash', 0.18, 0.6], [bigger, 'crash', 0.35, 0.45], [whisper, 'fizz', 0.15, 0.6], [concert, 'bang', 0.5, 0.8],
             ...Array.from({length: 8}).map((_, k) => [concert + 8 + Math.round(((apart + 30 - concert - 8) * k) / 8), 'tick', 0.3, 1 + k * 0.06] as SfxItem), [hm, 'ding', 0.4]]} />
         </>
       }
       svg={
         <g>
-          {beat === 0 && (
+          {beat === 0 && props.layer !== 'bg' && (
             <g opacity={fin(f, 0, 8)}>
               {/* a ruler counting tens */}
               <line x1={260} x2={1660} y1={600} y2={600} stroke={INK} strokeWidth={LINE} />
@@ -301,28 +321,34 @@ export const V1LogWorld: React.FC<SceneProps> = (props) => {
               ))}
             </g>
           )}
-          {beat === 1 && (
+          {(beat === 1 || props.layer === 'bg') && (
             <g>
+              {props.layer !== 'bg' && <>
               {/* seismograph */}
               <rect x={300} y={240} width={1320} height={200} rx={14} fill="#fffdf8" stroke={INK} strokeWidth={4} />
               <path d={Array.from({length: 120}).map((_, i) => `${i ? 'L' : 'M'} ${310 + i * 10.8} ${340 + Math.sin(i * 1.9 + f * 0.8) * (i > 100 ? 0 : 1) * (f > bigger && i > 60 ? 80 : 8) * (0.5 + random(`s${i}`) * 0.5)}`).join(' ')}
                     fill="none" stroke={RED} strokeWidth={3} />
               <T x={1720} y={380} size={150} color={f >= bigger ? RED : INK} s={f > bigger && f < bigger + 10 ? 1.2 : 1}>{f >= bigger ? '6' : '5'}</T>
+              </>}
               {/* the city wobbles; ten times more at magnitude 6 */}
+              {props.layer !== 'fg' && <>
               <line x1={200} x2={1720} y1={980} y2={980} stroke={INK} strokeWidth={LINE} />
               {[[300, 160, 300], [490, 120, 220], [640, 180, 380], [850, 140, 260], [1020, 170, 340], [1220, 130, 240]].map(([x, w, h], i) => (
                 <Building key={i} x={x} w={w} h={h} base={980} rot={wob * (0.6 + 0.2 * (i % 3)) * (i % 2 ? 1 : -1)} />
               ))}
               {/* Axol clings to a lamppost */}
+              </>}
               <g transform={`rotate(${wob * 0.8} 1520 980)`}>
+                {props.layer !== 'fg' && <>
                 <line x1={1520} x2={1520} y1={980} y2={640} stroke={INK} strokeWidth={10} />
                 <path d="M 1520 640 Q 1560 610 1600 640" fill="none" stroke={INK} strokeWidth={8} />
                 <circle cx={1600} cy={652} r={16} fill={AMBER} stroke={INK} strokeWidth={3} />
-                <AxoSide x={1440 + wob} y={900} scale={0.55} rear={1} arm={-50} sweat />
+                </>}
+                {props.layer !== 'bg' && <AxoSide x={1440 + wob} y={900} scale={0.55} rear={1} arm={-50} sweat />}
               </g>
             </g>
           )}
-          {beat === 2 && (
+          {beat === 2 && props.layer !== 'bg' && (
             <g>
               {/* a whisper */}
               <AxoSide x={560} y={820} scale={0.75} rear={1} arm={-20} />
@@ -331,12 +357,12 @@ export const V1LogWorld: React.FC<SceneProps> = (props) => {
               <DbMeter x={1460} y={760} db={30} marks={0} />
             </g>
           )}
-          {beat === 3 && (
+          {beat === 3 && props.layer !== 'bg' && (
             <g>
               {/* a loud concert, invented band */}
-              {[-1, 0, 1].map((k) => <path key={k} d={`M ${760 + k * 260} 150 L ${640 + k * 260 + 120 * Math.sin(f / 9 + k)} 880 L ${880 + k * 260 + 120 * Math.sin(f / 9 + k)} 880 Z`} fill={k ? AMBER : ORANGE} opacity={0.14} />)}
-              <rect x={360} y={180} width={800} height={90} rx={12} fill={INK} />
-              <text x={760} y={240} textAnchor="middle" fontFamily={DISPLAY} fontWeight={800} fontSize={50} fill={AMBER}>THE DECIBELLES</text>
+              {!props.plates && [-1, 0, 1].map((k) => <path key={k} d={`M ${760 + k * 260} 150 L ${640 + k * 260 + 120 * Math.sin(f / 9 + k)} 880 L ${880 + k * 260 + 120 * Math.sin(f / 9 + k)} 880 Z`} fill={k ? AMBER : ORANGE} opacity={0.14} />)}
+              <rect x={360} y={180 + by} width={800} height={90} rx={12} fill={INK} />
+              <text x={760} y={240 + by} textAnchor="middle" fontFamily={DISPLAY} fontWeight={800} fontSize={50} fill={AMBER}>THE DECIBELLES</text>
               {Array.from({length: 12}).map((_, i) => {
                 const x = 260 + i * 85, jump = Math.abs(Math.sin(f / 5 + i * 1.3)) * 30;
                 return (
@@ -348,13 +374,13 @@ export const V1LogWorld: React.FC<SceneProps> = (props) => {
                 );
               })}
               <AxoSide x={700} y={860 - Math.abs(Math.sin(f / 4)) * 70} scale={0.6} rear={1} arm={-110} />
-              <DbMeter x={1500} y={760} db={db} marks={marks} />
+              <DbMeter x={mx} y={760} db={db} marks={marks} />
               {f >= apart && (
                 <g opacity={fin(f, apart, 8)}>
-                  <T x={1500} y={400} size={64}>8 steps of ×10</T>
+                  <T x={mx} y={400 + ty} size={64}>8 steps of ×10</T>
                 </g>
               )}
-              {f >= hm && <T x={1500} y={500} size={64} color={ORANGE} o={fin(f, hm, 8)}>100,000,000×</T>}
+              {f >= hm && <T x={mx} y={500 + ty} size={64} color={ORANGE} o={fin(f, hm, 8)}>100,000,000×</T>}
             </g>
           )}
         </g>

@@ -1,0 +1,21 @@
+# Style lab, version B: AI ink-wash backdrops (Higgsfield) behind our animation.
+title: "Style lab bg layer"
+output: ../output/lab-bg.mp4
+resolution: landscape
+fps: 30
+voice: {engine: auto, name: en-US-AndrewMultilingualNeural, rate: "+8%"}
+music: {file: ../assets/ambient.mp3, volume: 0.11, duck: true}
+subtitles: {burn: false}
+thumbnail: false
+scenes:
+  - type: animated
+    fade: false
+    pause: 0.45
+    component: V1LogWorld
+    props: {plates: true, layer: bg}
+    narration: >
+      This isn't just a test trick. You live on log scales.
+      Earthquakes: each step on the magnitude scale means ten times bigger shaking.
+      Sound: every ten decibels is ten times the intensity. A whisper is about thirty decibels.
+      A loud concert, about a hundred and ten. Eighty decibels apart is eight steps of ten: a hundred million times the intensity.
+      Your ears are counting tens for you.

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The Four-Stroke: grade, frame, title and join the 14 shots into one film.
 
-Run from anywhere:  python3 assemble.py   ->  examples/output/four-stroke.mp4
+Run from anywhere:  python3 assemble.py [--only N ... | --join]   ->  examples/output/four-stroke.mp4
 Inputs (this folder): rawN.mp4 (5 s clips), voN.mp3 (Grady VO), musicA/B/C.mp3.
 Derived files go to work/ (gitignored).
 """
@@ -41,10 +41,10 @@ SHOTS = [
     (3, 'eq=saturation=0.75:brightness=0.02,colorbalance=bs=0.05:bm=0.03',
      'serif', 'SYMMETRY', None, None, 0, 0, None, 'fadewhite', 0.8),
     (4, 'curves=all=0/0.08 1/0.96,eq=saturation=1.15,' + GLOW(22, 0.45),
-     'serifi', 'dream', 'serifi', 'I · Intake', 84, 150, 'white', 'fade', 1 / 24),
+     'serifi', 'dream', 'serifi', 'I · Intake', 84, 60, '0x3d2c58', 'fade', 1 / 24),
     (5, 'colorbalance=rs=-0.12:gs=0.08:bs=-0.06:rm=-0.08:gm=0.06,eq=contrast=1.3:brightness=-0.04,' + GRAIN(14) + ',vignette=PI/3',
      'code', 'THRILLER', 'code', 'II // COMPRESSION', 62, 150, '0x9dffb0', 'fadewhite', 0.25),
-    (6, 'colorbalance=rs=0.10:bs=-0.12:rh=0.06:bh=-0.08:bl=0.10:rl=-0.06,eq=contrast=1.18:saturation=1.2,' + LETTERBOX,
+    (6, 'colorbalance=rs=-0.08:bs=0.10:rm=0.04:bm=-0.04:rh=0.10:bh=-0.12,eq=contrast=1.18:saturation=1.2,' + LETTERBOX,
      'black', 'BLOCKBUSTER', 'black', 'III · POWER', 96, 190, 'white', 'fade', 1 / 24),
     (7, "crop=iw-24:ih-24:12+5*sin(t*7.3):12+4*sin(t*5.1),scale=1440:1080,"
         "colorbalance=rs=0.08:gs=0.03:bs=-0.10,curves=all=0/0.06 1/0.92,eq=brightness='0.025*sin(t*41)':eval=frame,"
@@ -142,10 +142,19 @@ def main():
     print(f'total {total:.2f}s')
 
     jobs = [i for i in range(len(SHOTS)) if '--only' not in sys.argv or str(i) in sys.argv]
+    if '--join' in sys.argv:  # reuse rendered shots
+        jobs = []
     with ThreadPoolExecutor(4) as ex:
         list(ex.map(lambda i: render_shot(i, lens[i], xds[i - 1] if i else 0), jobs))
     if '--only' in sys.argv:
         return
+
+    # rendered shots land on whole frames; re-time from what was actually written
+    lens = [dur(f'{W}/s{i}.mp4') for i in range(len(SHOTS))]
+    starts, t = [], 0.0
+    for i, L in enumerate(lens):
+        starts.append(t); t += L - xds[i]
+    total = t
 
     # video: xfade chain
     inputs, fc = [], []
